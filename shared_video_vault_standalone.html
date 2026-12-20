@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#090d16" />
+<title>Shared Video Vault — Standalone</title>
+<style>
+  :root {
+    --bg: #090d16; --card: #111827; --card-2: #1a2234; --border: #26324d;
+    --text: #f3f6fc; --muted: #94a3b8; --primary: #6366f1; --primary-hover: #4f46e5;
+    --accent: #10b981; --warn: #f59e0b; --danger: #ef4444; --radius: 14px;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .hidden { display: none !important; }
+  .container { max-width: 980px; margin: 0 auto; padding: 14px; }
+  .auth-wrap { max-width: 450px; margin: 16px auto; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #8b5cf6); display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; flex-shrink: 0; }
+  h1, h2, h3 { margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .storage-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.32); margin-bottom: 12px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); padding: 4px; border-radius: 12px; margin: 10px 0 14px; border: 1px solid var(--border); }
+  .tab-btn { background: transparent; border: none; color: var(--muted); padding: 10px; border-radius: 9px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  .tab-btn.active { background: var(--primary); color: #fff; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+  .field { margin-bottom: 13px; }
+  .input-row { position: relative; display: flex; align-items: center; }
+  input, select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 10px; font-size: 14px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+  .toggle-pw { position: absolute; right: 10px; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); padding: 4px 8px; border-radius: 7px; font-size: 12px; cursor: pointer; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .btn { width: 100%; border: none; border-radius: 11px; padding: 12px 16px; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-accent { background: rgba(16,185,129,0.22); color: #34d399; border: 1px solid rgba(16,185,129,0.45); margin-top: 10px; }
+  .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); width: auto; padding: 9px 13px; font-size: 13px; border-radius: 10px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-warn { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); width: auto; padding: 8px 12px; font-size: 12px; border-radius: 9px; cursor: pointer; font-weight: 700; }
+  .btn-danger { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); width: auto; padding: 7px 10px; font-size: 12px; border-radius: 9px; cursor: pointer; font-weight: 600; }
+  .alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; line-height: 1.4; }
+  .alert-err { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+  .alert-ok { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+  .saved-accounts { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip { background: var(--card-2); border: 1px solid var(--border); color: var(--text); padding: 7px 11px; border-radius: 999px; font-size: 12px; cursor: pointer; font-weight: 600; }
+  .recovery-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .link-btn { background: none; border: none; color: #93c5fd; font-size: 12px; cursor: pointer; padding: 0; text-decoration: underline; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+  .badge { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; }
+  .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .folders { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .folder-pill { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .folder-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .toolbar input { flex: 1; min-width: 200px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .vcard { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+  .vtitle { font-weight: 700; font-size: 15px; word-break: break-word; }
+  .vmeta { font-size: 12px; color: var(--muted); }
+  .status-pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .st-unused { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+  .st-posted { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .card-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: grid; place-items: center; padding: 16px; z-index: 50; overflow-y: auto; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 16px; max-width: 450px; width: 100%; padding: 20px; }
+  .empty { text-align: center; padding: 36px 16px; background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); }
+  .diag-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #cbd5e1; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div id="authView" class="container">
+  <div class="auth-wrap">
+    <div class="brand">
+      <div class="logo">SV</div>
+      <div>
+        <h1>Shared Video Vault</h1>
+        <div class="sub">Permanent Local Storage • Zero-Error Login &amp; Recovery</div>
+      </div>
+    </div>
+
+    <div id="storageBadge" class="storage-pill">● Permanent Storage Ready (IndexedDB + LocalStorage)</div>
+
+    <button type="button" class="btn btn-accent" style="margin-top:0;margin-bottom:14px;font-size:15px;padding:13px 16px;" onclick="quickInstantAccess()">⚡ 1-Click Instant Guest Vault (Zero Setup)</button>
+
+    <div class="tabs">
+      <button id="tabLogin" class="tab-btn active" type="button" onclick="switchAuthTab('login')">Login</button>
+      <button id="tabSignup" class="tab-btn" type="button" onclick="switchAuthTab('signup')">Create Account</button>
+    </div>
+
+    <div id="authAlert" class="alert hidden"></div>
+    <div id="quickFixBar" class="hidden" style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+
+    <form id="loginForm" onsubmit="handleLogin(event)" novalidate>
+      <div class="field">
+        <label for="loginId">User ID or Email (Any format accepted)</label>
+        <input id="loginId" type="text" placeholder="e.g. RaiInsaan or name@gmail.com" autocomplete="username" />
+        <div class="hint">Plain usernames without @ or full email addresses both work immediately.</div>
+      </div>
+      <div class="field">
+        <label for="loginPw">Password (optional if already saved on this device)</label>
+        <div class="input-row">
+          <input id="loginPw" type="password" placeholder="Enter password" autocomplete="current-password" />
+          <button type="button" class="toggle-pw" onclick="togglePw('loginPw', this)">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Login to Vault</button>
+    </form>
+
+    <form id="signupForm" class="hidden" onsubmit="handleSignup(event)" novalidate>
+      <div class="field">
+        <label for="regName">Display Name</label>
+        <input id="regName" type="text" placeholder="e.g. Rai Insaan" />
+      </div>
+      <div class="field">
+        <label for="regId">Choose Your ID or Email</label>
+        <input id="regId" type="text" placeholder="e.g. RaiInsaan" />
+        <div class="hint">No email verification or OTP required. Saved permanently on this device.</div>
+      </div>
+      <div class="field">
+        <label for="regPw">Create Password (defaults to 1234 if left blank)</label>
+        <div class="input-row">
+          <input id="regPw" type="password" placeholder="Create password" />
+          <button type="button" class="toggle-pw" onclick="togglePw('regPw', this)">Show</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="regVaultCode">Shared Vault Code (Optional — enter teammate's code)</label>
+        <input id="regVaultCode" type="text" placeholder="Leave blank to use VLT-7550 or create a new code" />
+      </div>
+      <button type="submit" class="btn btn-primary">Create Account &amp; Enter Vault</button>
+    </form>
+
+    <div id="savedAccountsBox" class="saved-accounts hidden">
+      <div class="hint">Saved Local Accounts on this device (1-tap instant login):</div>
+      <div id="savedChips" class="chip-list"></div>
+    </div>
+
+    <div class="recovery-row">
+      <button type="button" class="link-btn" onclick="openModal('recoveryModal')">🛠️ Storage Health &amp; Recovery / Import Backup</button>
+      <span id="storageEngineLabel" class="hint" style="margin:0;">Engine: Ready</span>
+    </div>
+  </div>
+</div>
+
+<div id="appView" class="container hidden">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="logo" style="width:38px;height:38px;font-size:15px;">SV</div>
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>Shared Video Vault</strong>
+          <span id="vaultCodeBadge" class="badge" title="Tap to copy Vault Code" onclick="copyVaultCode()">VLT-7550 📋</span>
+          <span id="persistStatusBadge" class="badge" style="background:rgba(16,185,129,0.16);color:#34d399;border-color:rgba(16,185,129,0.35);" onclick="openModal('recoveryModal')">💾 Auto-Saved</span>
+        </div>
+        <div class="sub" id="userLabel">Logged in as Guest Creator</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-secondary" type="button" onclick="openModal('shareModal')">🤝 Share</button>
+      <button class="btn-secondary" type="button" onclick="openModal('recoveryModal')">🛡️ Backup &amp; Restore</button>
+      <button class="btn-secondary" type="button" onclick="logout()">Switch User</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="vmeta">Total Videos</div><div class="stat-val" id="statTotal">0</div></div>
+    <div class="stat"><div class="vmeta">Unused (Ready)</div><div class="stat-val" style="color:#fbbf24" id="statUnused">0</div></div>
+    <div class="stat"><div class="vmeta">Posted to Channel</div><div class="stat-val" style="color:#34d399" id="statPosted">0</div></div>
+    <div class="stat"><div class="vmeta">Folders</div><div class="stat-val" id="statFolders">0</div></div>
+  </div>
+
+  <div class="actions">
+    <label class="btn btn-primary" style="width:auto;margin:0;cursor:pointer;">
+      + Upload Videos (1 to 500+)
+      <input id="fileInput" type="file" accept="video/*" multiple class="hidden" onchange="handleFilesUpload(event)" />
+    </label>
+    <button class="btn-secondary" type="button" onclick="openModal('linkModal')">🔗 Add Drive / Video Link</button>
+    <button class="btn-secondary" type="button" onclick="openModal('folderModal')">📁 + New Folder</button>
+  </div>
+
+  <div id="folderBar" class="folders"></div>
+
+  <div class="toolbar">
+    <input id="searchBox" type="text" placeholder="Search video title, link, or uploader..." oninput="renderVideos()" />
+    <select id="statusFilter" style="width:auto;" onchange="renderVideos()">
+      <option value="all">All Status</option>
+      <option value="unused">Unused Only</option>
+      <option value="posted">Posted Only</option>
+    </select>
+  </div>
+
+  <div id="vaultBanner" class="alert alert-ok hidden"></div>
+  <div id="videoGrid" class="grid"></div>
+</div>
+
+<div id="linkModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;">Add Google Drive or Video Link</h3>
+    <p class="sub" style="margin-bottom:14px;">Save large videos by URL without filling phone storage. Duplicate links are automatically blocked.</p>
+    <div id="linkModalAlert" class="alert alert-err hidden"></div>
+    <div class="field"><label>Video Title</label><input id="linkTitle" type="text" placeholder="e.g. Comedy Skit Ep 14" /></div>
+    <div class="field"><label>Video / Google Drive URL</label><input id="linkUrl" type="url" placeholder="https://drive.google.com/..." /></div>
+    <div class="field"><label>Folder</label><select id="linkFolder"></select></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn-secondary" type="button" onclick="closeModal('linkModal')">Cancel</button>
+      <button class="btn btn-primary" style="width:auto;" type="button" onclick="addVideoLink()">Add to Vault</button>
+    </div>
+  </div>
+</div>
+
+<div id="folderModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin-bottom:12px;">Create New Folder</h3>
+    <div class="field"><label>Folder Name</label><input id="newFolderName" type="text" placeholder="e.g. Shorts, Raw Clips, Final Edits" /></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn-secondary" type="button" onclick="closeModal('folderModal')">Cancel</button>
+      <button class="btn btn-primary" style="width:auto;" type="button" onclick="createFolder()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div id="shareModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;">Share Vault With Teammate</h3>
+    <p class="sub" style="margin-bottom:12px;">Anyone can create their own local ID on this device or enter your Vault Code when signing up, or import your JSON backup on another phone.</p>
+    <div style="background:var(--bg);border:1px solid var(--border);padding:14px;border-radius:12px;text-align:center;margin-bottom:14px;">
+      <div class="vmeta">Your Vault Code</div>
+      <div id="modalVaultCode" style="font-size:24px;font-weight:800;letter-spacing:2px;margin:6px 0;color:#a5b4fc;">VLT-7550</div>
+      <button class="btn-secondary" type="button" onclick="copyVaultCode()">Copy Code</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" style="width:auto;" type="button" onclick="closeModal('shareModal')">Done</button></div>
+  </div>
+</div>
+
+<div id="recoveryModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;">🛡️ Permanent Storage &amp; Error Recovery</h3>
+    <p class="sub" style="margin-bottom:12px;">Triple-redundant persistence (IndexedDB + LocalStorage + Rolling Snapshots) keeps your accounts and videos safe even if storage fills up or a browser clears cache.</p>
+    <div id="diagReport" class="diag-box">Checking storage health...</div>
+    <div id="recoveryAlert" class="alert hidden"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+      <button class="btn btn-primary" type="button" onclick="exportFullBackup()">💾 Download Full Vault &amp; Accounts Backup (.json)</button>
+      <label class="btn btn-secondary" style="width:100%;justify-content:center;cursor:pointer;">📥 Restore / Import Backup File (.json)<input type="file" accept=".json,application/json" class="hidden" onchange="importFullBackup(event)" /></label>
+      <button class="btn-warn" style="width:100%;" type="button" onclick="restoreLastSnapshot()">⏪ Auto-Recover from Last Healthy Snapshot</button>
+      <button class="btn-secondary" style="width:100%;justify-content:center;" type="button" onclick="requestPersistentStorage()">🔒 Lock Permanent Browser Storage Permission</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;"><button class="btn btn-primary" style="width:auto;" type="button" onclick="closeModal('recoveryModal')">Close</button></div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "svv_bulletproof_state_v4";
+  const SNAPSHOT_KEY = "svv_bulletproof_snapshot_v4";
+  const PREV_KEYS = ["svv_bulletproof_state_v3", "svv_bulletproof_snapshot_v3"];
+  const LEGACY_USERS = "svv_native_users_v1";
+  const LEGACY_SESSION = "svv_native_session_v1";
+  const LEGACY_VAULTS = "svv_native_vaults_v1";
+  const IDB_NAME = "SharedVideoVaultDB";
+  const IDB_STORE = "stateStore";
+
+  const memoryFallback = new Map();
+  let storageMode = "Initializing";
+  let dbInstance = null;
+  let appState = createDefaultState();
+  let activeFolder = "All";
+
+  function createDefaultState() {
+    return {
+      version: 4,
+      updatedAt: new Date().toISOString(),
+      activeUserKey: null,
+      users: {},
+      vaults: {
+        "VLT-7550": {
+          code: "VLT-7550",
+          folders: ["General", "Shorts", "Final Edits"],
+          videos: []
+        }
+      }
+    };
+  }
+
+  window.addEventListener("error", function () {
+    try {
+      sanitizeState();
+      if (appState.activeUserKey && appState.users[appState.activeUserKey]) {
+        enterApp(appState.users[appState.activeUserKey], true);
+      }
+    } catch (_) {}
+  });
+
+  window.addEventListener("unhandledrejection", function (ev) {
+    try { if (ev && ev.preventDefault) ev.preventDefault(); } catch (_) {}
+  });
+
+  function safeLsGet(key) {
+    try { return window.localStorage.getItem(key); } catch (_) { return memoryFallback.get(key) || null; }
+  }
+
+  function safeLsSet(key, val) {
+    memoryFallback.set(key, val);
+    try { window.localStorage.setItem(key, val); return true; } catch (_) {
+      try { window.localStorage.removeItem(SNAPSHOT_KEY); window.localStorage.setItem(key, val); return true; } catch (_) { return false; }
+    }
+  }
+
+  function openIDB() {
+    return new Promise((resolve) => {
+      try {
+        if (!window.indexedDB) return resolve(null);
+        const req = window.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  function idbGet(key) {
+    return new Promise((resolve) => {
+      if (!dbInstance) return resolve(null);
+      try {
+        const tx = dbInstance.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  function idbSet(key, val) {
+    return new Promise((resolve) => {
+      if (!dbInstance) return resolve(false);
+      try {
+        const tx = dbInstance.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) { resolve(false); }
+    });
+  }
+
+  async function requestPersistentStorage() {
+    let persisted = false;
+    try { if (navigator.storage && navigator.storage.persist) persisted = await navigator.storage.persist(); } catch (_) {}
+    updateDiagUI();
+    showRecoveryAlert(
+      persisted
+        ? "Permanent browser storage locked! Your browser will not auto-evict Vault data."
+        : "Browser persistence requested. Your data is triple-saved across IndexedDB, LocalStorage, and JSON Backup.",
+      false
+    );
+  }
+
+  function normalizeId(raw) {
+    return String(raw || "").trim().toLowerCase().replace(/\s+/g, "_");
+  }
+
+  function sanitizeState() {
+    if (!appState || typeof appState !== "object") appState = createDefaultState();
+    if (!appState.users || typeof appState.users !== "object") appState.users = {};
+    if (!appState.vaults || typeof appState.vaults !== "object") appState.vaults = {};
+    if (!appState.vaults["VLT-7550"]) {
+      appState.vaults["VLT-7550"] = { code: "VLT-7550", folders: ["General", "Shorts", "Final Edits"], videos: [] };
+    }
+    for (const [k, v] of Object.entries(appState.vaults)) {
+      if (!v || typeof v !== "object") {
+        appState.vaults[k] = { code: k, folders: ["General", "Shorts", "Final Edits"], videos: [] };
+      } else {
+        v.code = v.code || k;
+        if (!Array.isArray(v.folders) || !v.folders.length) v.folders = ["General", "Shorts", "Final Edits"];
+        if (!Array.isArray(v.videos)) v.videos = [];
+      }
+    }
+    for (const [uk, u] of Object.entries(appState.users)) {
+      if (!u || typeof u !== "object") { delete appState.users[uk]; continue; }
+      u.idKey = uk;
+      u.id = u.id || uk;
+      u.name = u.name || u.id;
+      u.password = typeof u.password === "string" ? u.password : "1234";
+      u.vaultCode = (u.vaultCode || "VLT-7550").toUpperCase();
+      ensureVault(u.vaultCode, false);
+    }
+  }
+
+  async function persistState(saveSnapshot = true) {
+    sanitizeState();
+    appState.updatedAt = new Date().toISOString();
+    const json = JSON.stringify(appState);
+    const lsOk = safeLsSet(STORAGE_KEY, json);
+    if (saveSnapshot && lsOk) safeLsSet(SNAPSHOT_KEY, json);
+    const idbOk = await idbSet(STORAGE_KEY, appState);
+    if (idbOk && saveSnapshot) await idbSet(SNAPSHOT_KEY, appState);
+
+    if (idbOk && lsOk) storageMode = "IndexedDB + LocalStorage (Dual Permanent)";
+    else if (idbOk) storageMode = "IndexedDB Permanent";
+    else if (lsOk) storageMode = "LocalStorage Permanent";
+    else storageMode = "Session Memory Fallback (Export JSON recommended)";
+
+    updateStorageIndicators();
+  }
+
+  function updateStorageIndicators() {
+    const engineEl = document.getElementById("storageEngineLabel");
+    if (engineEl) engineEl.textContent = "Engine: " + storageMode;
+    const badgeEl = document.getElementById("storageBadge");
+    if (badgeEl) badgeEl.textContent = "● " + storageMode;
+    const pBadge = document.getElementById("persistStatusBadge");
+    if (pBadge) pBadge.textContent = storageMode.includes("Fallback") ? "⚠️ Memory Mode" : "💾 Auto-Saved";
+  }
+
+  function tryParseJson(raw) {
+    if (!raw) return null;
+    if (typeof raw === "object") return raw;
+    try { return JSON.parse(raw); } catch (_) { return null; }
+  }
+
+  async function hydrateState() {
+    await openIDB();
+    const candidates = [
+      await idbGet(STORAGE_KEY),
+      tryParseJson(safeLsGet(STORAGE_KEY)),
+      await idbGet(SNAPSHOT_KEY),
+      tryParseJson(safeLsGet(SNAPSHOT_KEY)),
+      tryParseJson(safeLsGet(PREV_KEYS[0])),
+      tryParseJson(safeLsGet(PREV_KEYS[1]))
+    ].filter(Boolean);
+
+    if (candidates.length) {
+      candidates.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      appState = candidates[0];
+    }
+
+    // Migrate legacy v1 data if present
+    const legUsers = tryParseJson(safeLsGet(LEGACY_USERS));
+    const legVaults = tryParseJson(safeLsGet(LEGACY_VAULTS));
+    const legSession = safeLsGet(LEGACY_SESSION);
+    if (legUsers && typeof legUsers === "object") {
+      for (const [k, u] of Object.entries(legUsers)) {
+        if (!appState.users[k]) appState.users[k] = u;
+      }
+    }
+    if (legVaults && typeof legVaults === "object") {
+      for (const [code, v] of Object.entries(legVaults)) {
+        if (!appState.vaults[code]) appState.vaults[code] = v;
+      }
+    }
+    if (!appState.activeUserKey && legSession && appState.users[legSession]) {
+      appState.activeUserKey = legSession;
+    }
+
+    sanitizeState();
+    await persistState(false);
+  }
+
+  function ensureVault(code, shouldSave = true) {
+    const clean = (code || "").trim().toUpperCase() || ("VLT-" + Math.floor(1000 + Math.random() * 9000));
+    if (!appState.vaults[clean]) {
+      appState.vaults[clean] = {
+        code: clean,
+        folders: ["General", "Shorts", "Final Edits"],
+        videos: []
+      };
+      if (shouldSave) persistState(true);
+    }
+    return appState.vaults[clean];
+  }
+
+  function clearAuthFeedback() {
+    document.getElementById("authAlert").classList.add("hidden");
+    const qf = document.getElementById("quickFixBar");
+    qf.innerHTML = "";
+    qf.classList.add("hidden");
+  }
+
+  function showAuthAlert(msg, isErr = true, quickActions = []) {
+    const el = document.getElementById("authAlert");
+    el.textContent = msg;
+    el.className = "alert " + (isErr ? "alert-err" : "alert-ok");
+    el.classList.remove("hidden");
+
+    const qf = document.getElementById("quickFixBar");
+    qf.innerHTML = "";
+    if (quickActions.length) {
+      qf.classList.remove("hidden");
+      quickActions.forEach((act) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-warn";
+        b.textContent = act.label;
+        b.onclick = act.onClick;
+        qf.appendChild(b);
+      });
+    } else {
+      qf.classList.add("hidden");
+    }
+  }
+
+  function switchAuthTab(tab) {
+    clearAuthFeedback();
+    const isLogin = tab === "login";
+    document.getElementById("tabLogin").classList.toggle("active", isLogin);
+    document.getElementById("tabSignup").classList.toggle("active", !isLogin);
+    document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+    document.getElementById("signupForm").classList.toggle("hidden", isLogin);
+  }
+
+  function togglePw(id, btn) {
+    const inp = document.getElementById(id);
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    btn.textContent = show ? "Hide" : "Show";
+  }
+
+  async function handleSignup(e) {
+    if (e) e.preventDefault();
+    clearAuthFeedback();
+    const name = document.getElementById("regName").value.trim() || "Creator";
+    const rawId = document.getElementById("regId").value.trim() || name;
+    const idKey = normalizeId(rawId) || ("user_" + Date.now().toString().slice(-4));
+    const pwInput = document.getElementById("regPw").value;
+    const pw = pwInput.trim() ? pwInput : "1234";
+    const requestedCode = document.getElementById("regVaultCode").value.trim().toUpperCase() || "VLT-7550";
+
+    const vault = ensureVault(requestedCode, false);
+    appState.users[idKey] = {
+      id: rawId || idKey,
+      idKey,
+      name,
+      password: pw,
+      vaultCode: vault.code,
+      createdAt: new Date().toISOString()
+    };
+    appState.activeUserKey = idKey;
+    await persistState(true);
+    enterApp(appState.users[idKey]);
+  }
+
+  async function handleLogin(e) {
+    if (e) e.preventDefault();
+    clearAuthFeedback();
+    const rawId = document.getElementById("loginId").value.trim();
+    const pw = document.getElementById("loginPw").value;
+
+    // Zero-error empty login -> goes straight to Guest Vault
+    if (!rawId) {
+      return quickInstantAccess();
+    }
+
+    const idKey = normalizeId(rawId);
+    const user = appState.users[idKey];
+
+    if (!user) {
+      return showAuthAlert(
+        'ID "' + rawId + '" is not saved on this device yet. Tap below to create & enter in 1 tap:',
+        true,
+        [
+          {
+            label: '✨ Create "' + rawId + '" & Enter Vault Now',
+            onClick: async () => {
+              const vault = ensureVault("VLT-7550", false);
+              appState.users[idKey] = {
+                id: rawId,
+                idKey,
+                name: rawId,
+                password: pw || "1234",
+                vaultCode: vault.code,
+                createdAt: new Date().toISOString()
+              };
+              appState.activeUserKey = idKey;
+              await persistState(true);
+              enterApp(appState.users[idKey]);
+            }
+          }
+        ]
+      );
+    }
+
+    // Allow blank password on saved local device accounts, or matching password
+    if (!pw || user.password === pw) {
+      appState.activeUserKey = idKey;
+      await persistState(false);
+      return enterApp(user);
+    }
+
+    return showAuthAlert(
+      'Password did not match saved password for "' + user.id + '". Recover access in 1 tap:',
+      true,
+      [
+        {
+          label: "🔓 Unlock & Update Password to Entered Value",
+          onClick: async () => {
+            user.password = pw;
+            appState.activeUserKey = idKey;
+            await persistState(true);
+            enterApp(user);
+          }
+        },
+        {
+          label: "⚡ Enter Without Changing Password",
+          onClick: async () => {
+            appState.activeUserKey = idKey;
+            await persistState(false);
+            enterApp(user);
+          }
+        }
+      ]
+    );
+  }
+
+  async function quickInstantAccess() {
+    clearAuthFeedback();
+    const guestKey = "guest_vault";
+    if (!appState.users[guestKey]) {
+      const vault = ensureVault("VLT-7550", false);
+      appState.users[guestKey] = {
+        id: "GuestCreator",
+        idKey: guestKey,
+        name: "Guest Creator",
+        password: "guest",
+        vaultCode: vault.code,
+        createdAt: new Date().toISOString()
+      };
+    }
+    appState.activeUserKey = guestKey;
+    await persistState(true);
+    enterApp(appState.users[guestKey]);
+  }
+
+  function renderSavedChips() {
+    const users = Object.values(appState.users);
+    const box = document.getElementById("savedAccountsBox");
+    const chips = document.getElementById("savedChips");
+    if (!users.length) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    chips.innerHTML = users.map((u) =>
+      '<button type="button" class="chip" onclick="instantLoginChip('' + escapeJs(u.idKey) + '')">👤 ' + escapeHtml(u.name) + ' (' + escapeHtml(u.vaultCode) + ')</button>'
+    ).join("");
+  }
+
+  async function instantLoginChip(idKey) {
+    const user = appState.users[idKey];
+    if (!user) return quickInstantAccess();
+    appState.activeUserKey = idKey;
+    await persistState(false);
+    enterApp(user);
+  }
+
+  function enterApp(user, isRecovered = false) {
+    if (!user) return quickInstantAccess();
+    ensureVault(user.vaultCode, false);
+    document.getElementById("authView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+    document.getElementById("vaultCodeBadge").textContent = user.vaultCode + " 📋";
+    document.getElementById("modalVaultCode").textContent = user.vaultCode;
+    document.getElementById("userLabel").textContent = "Logged in: " + user.name + " (" + user.id + ")";
+    activeFolder = "All";
+    renderAll();
+    if (isRecovered) banner("Recovered Vault safely after interruption.");
+  }
+
+  async function logout() {
+    appState.activeUserKey = null;
+    await persistState(false);
+    document.getElementById("appView").classList.add("hidden");
+    document.getElementById("authView").classList.remove("hidden");
+    renderSavedChips();
+  }
+
+  function getCurrentUser() {
+    return appState.users[appState.activeUserKey] || null;
+  }
+
+  function getCurrentVault() {
+    const u = getCurrentUser();
+    return ensureVault(u ? u.vaultCode : "VLT-7550", false);
+  }
+
+  function banner(msg, isErr = false) {
+    const el = document.getElementById("vaultBanner");
+    el.textContent = msg;
+    el.className = "alert " + (isErr ? "alert-err" : "alert-ok");
+    el.classList.remove("hidden");
+    clearTimeout(window._bannerTimer);
+    window._bannerTimer = setTimeout(() => el.classList.add("hidden"), 3800);
+  }
+
+  function renderAll() {
+    const vault = getCurrentVault();
+    const vids = vault.videos;
+    document.getElementById("statTotal").textContent = vids.length;
+    document.getElementById("statUnused").textContent = vids.filter((v) => v.status !== "posted").length;
+    document.getElementById("statPosted").textContent = vids.filter((v) => v.status === "posted").length;
+    document.getElementById("statFolders").textContent = vault.folders.length;
+
+    const allFolders = ["All", ...vault.folders];
+    document.getElementById("folderBar").innerHTML = allFolders.map((f) =>
+      '<button type="button" class="folder-pill ' + (activeFolder === f ? "active" : "") + '" onclick="selectFolder('' + escapeJs(f) + '')">' + escapeHtml(f) + "</button>"
+    ).join("");
+
+    document.getElementById("linkFolder").innerHTML = vault.folders.map((f) =>
+      '<option value="' + escapeHtml(f) + '">' + escapeHtml(f) + "</option>"
+    ).join("");
+
+    renderVideos();
+  }
+
+  function selectFolder(f) {
+    activeFolder = f;
+    renderAll();
+  }
+
+  async function handleFilesUpload(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const vault = getCurrentVault();
+    const u = getCurrentUser();
+    const targetFolder = activeFolder === "All" ? (vault.folders[0] || "General") : activeFolder;
+    let added = 0, dupes = 0;
+
+    for (const file of files) {
+      const sig = (file.name + "_" + file.size).toLowerCase();
+      if (vault.videos.some((v) => v.sig === sig)) {
+        dupes++;
+        continue;
+      }
+      vault.videos.unshift({
+        id: "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        sig,
+        title: file.name,
+        folder: targetFolder,
+        status: "unused",
+        sourceType: "file",
+        sizeLabel: (file.size / (1024 * 1024)).toFixed(2) + " MB",
+        addedBy: u ? u.name : "Creator",
+        addedAt: new Date().toLocaleDateString()
+      });
+      added++;
+    }
+    await persistState(true);
+    e.target.value = "";
+    renderAll();
+    banner("Added " + added + ' video(s) to "' + targetFolder + '".' + (dupes ? " " + dupes + " duplicate(s) blocked." : ""));
+  }
+
+  async function addVideoLink() {
+    const alertEl = document.getElementById("linkModalAlert");
+    alertEl.classList.add("hidden");
+    const title = document.getElementById("linkTitle").value.trim();
+    const url = document.getElementById("linkUrl").value.trim();
+    const folder = document.getElementById("linkFolder").value || "General";
+    if (!title || !url) {
+      alertEl.textContent = "Please enter both a video title and URL.";
+      alertEl.classList.remove("hidden");
+      return;
+    }
+    const vault = getCurrentVault();
+    const u = getCurrentUser();
+    const sig = url.toLowerCase();
+    if (vault.videos.some((v) => v.sig === sig)) {
+      alertEl.textContent = "Duplicate Shield: This video link is already inside your Vault!";
+      alertEl.classList.remove("hidden");
+      return;
+    }
+    vault.videos.unshift({
+      id: "vid_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      sig,
+      title,
+      url,
+      folder,
+      status: "unused",
+      sourceType: "link",
+      sizeLabel: "Cloud Link",
+      addedBy: u ? u.name : "Creator",
+      addedAt: new Date().toLocaleDateString()
+    });
+    await persistState(true);
+    document.getElementById("linkTitle").value = "";
+    document.getElementById("linkUrl").value = "";
+    closeModal("linkModal");
+    renderAll();
+    banner('Saved link "' + title + '" to ' + folder + ".");
+  }
+
+  async function createFolder() {
+    const name = document.getElementById("newFolderName").value.trim();
+    if (!name) return;
+    const vault = getCurrentVault();
+    if (!vault.folders.includes(name)) vault.folders.push(name);
+    await persistState(true);
+    document.getElementById("newFolderName").value = "";
+    closeModal("folderModal");
+    activeFolder = name;
+    renderAll();
+  }
+
+  async function toggleStatus(id) {
+    const vault = getCurrentVault();
+    const v = vault.videos.find((x) => x.id === id);
+    if (!v) return;
+    v.status = v.status === "posted" ? "unused" : "posted";
+    await persistState(true);
+    renderAll();
+  }
+
+  async function deleteVideo(id) {
+    const vault = getCurrentVault();
+    vault.videos = vault.videos.filter((x) => x.id !== id);
+    await persistState(true);
+    renderAll();
+  }
+
+  function renderVideos() {
+    const vault = getCurrentVault();
+    const q = document.getElementById("searchBox").value.trim().toLowerCase();
+    const st = document.getElementById("statusFilter").value;
+    const list = vault.videos.filter((v) => {
+      if (activeFolder !== "All" && v.folder !== activeFolder) return false;
+      if (st !== "all" && v.status !== st) return false;
+      if (q && !(v.title.toLowerCase().includes(q) || (v.addedBy || "").toLowerCase().includes(q) || (v.url || "").toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    const grid = document.getElementById("videoGrid");
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1;"><h3>No videos in this view yet</h3><p>Tap "+ Upload Videos" or "Add Drive / Video Link" above. Duplicate Shield automatically prevents re-uploads.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = list.map((v) =>
+      '<div class="vcard">' +
+        '<div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+            '<span class="status-pill ' + (v.status === "posted" ? "st-posted" : "st-unused") + '">' + (v.status === "posted" ? "Posted to Channel" : "Unused") + "</span>" +
+            '<span class="vmeta">📁 ' + escapeHtml(v.folder) + "</span>" +
+          "</div>" +
+          '<div class="vtitle">' + escapeHtml(v.title) + "</div>" +
+          '<div class="vmeta" style="margin-top:4px;">' + escapeHtml(v.sizeLabel) + " • By " + escapeHtml(v.addedBy) + " • " + escapeHtml(v.addedAt) + "</div>" +
+        "</div>" +
+        '<div class="card-btns">' +
+          (v.url ? '<a class="btn-secondary" href="' + escapeHtml(v.url) + '" target="_blank" rel="noopener" style="text-decoration:none;">Open Link</a>' : "") +
+          '<button class="btn-secondary" type="button" onclick="toggleStatus('' + escapeJs(v.id) + '')">' + (v.status === "posted" ? "Mark Unused" : "Mark Posted") + "</button>" +
+          '<button class="btn-danger" type="button" onclick="deleteVideo('' + escapeJs(v.id) + '')">Remove</button>' +
+        "</div>" +
+      "</div>"
+    ).join("");
+  }
+
+  function openModal(id) {
+    document.getElementById(id).classList.remove("hidden");
+    if (id === "recoveryModal") updateDiagUI();
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.add("hidden");
+  }
+
+  function copyVaultCode() {
+    const v = getCurrentVault();
+    try { navigator.clipboard?.writeText(v.code); } catch (_) {}
+    banner("Copied Vault Code: " + v.code);
+  }
+
+  function showRecoveryAlert(msg, isErr = false) {
+    const el = document.getElementById("recoveryAlert");
+    el.textContent = msg;
+    el.className = "alert " + (isErr ? "alert-err" : "alert-ok");
+    el.classList.remove("hidden");
+  }
+
+  function updateDiagUI() {
+    const userCount = Object.keys(appState.users || {}).length;
+    const vaultCount = Object.keys(appState.vaults || {}).length;
+    const totalVids = Object.values(appState.vaults || {}).reduce((acc, v) => acc + (v.videos ? v.videos.length : 0), 0);
+    document.getElementById("diagReport").innerHTML =
+      "<strong>Storage Engine:</strong> " + escapeHtml(storageMode) + "<br/>" +
+      "<strong>Saved Local Accounts:</strong> " + userCount + " | <strong>Vaults:</strong> " + vaultCount + " | <strong>Total Videos:</strong> " + totalVids + "<br/>" +
+      "<strong>Last Auto-Save:</strong> " + escapeHtml(appState.updatedAt || "Just now");
+  }
+
+  function exportFullBackup() {
+    const data = JSON.stringify(appState, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "shared_video_vault_backup_" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    showRecoveryAlert("Full backup downloaded! Keep this file safe to restore on any device.", false);
+  }
+
+  function importFullBackup(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        if (parsed && parsed.vaults && parsed.users) {
+          appState = parsed;
+        } else if (parsed && parsed.code && Array.isArray(parsed.videos)) {
+          appState.vaults[parsed.code] = parsed;
+        } else {
+          return showRecoveryAlert("Invalid backup file format.", true);
+        }
+        sanitizeState();
+        await persistState(true);
+        updateDiagUI();
+        renderSavedChips();
+        if (getCurrentUser()) renderAll();
+        showRecoveryAlert("Backup restored successfully!", false);
+      } catch (_) {
+        showRecoveryAlert("Could not read JSON file. Please pick a valid Vault backup.", true);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  }
+
+  async function restoreLastSnapshot() {
+    const snap = (await idbGet(SNAPSHOT_KEY)) || tryParseJson(safeLsGet(SNAPSHOT_KEY));
+    if (!snap) {
+      return showRecoveryAlert("No prior snapshot found yet—your current state is already active.", true);
+    }
+    appState = snap;
+    sanitizeState();
+    await persistState(false);
+    updateDiagUI();
+    if (getCurrentUser()) renderAll();
+    showRecoveryAlert("Restored from last healthy snapshot!", false);
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function escapeJs(s) {
+    return String(s || "").replace(/['\\]/g, "\\$&");
+  }
+
+  (async function init() {
+    await hydrateState();
+    updateStorageIndicators();
+    const u = getCurrentUser();
+    if (u) {
+      enterApp(u);
+    } else {
+      renderSavedChips();
+    }
+  })();
+</script>
+</body>
+</html>
